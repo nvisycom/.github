@@ -1,0 +1,40 @@
+# Labels shared by every public repository. Repositories add their own area
+# labels (codec, ner, postgres, ui, ...) alongside these; the sync never
+# removes anything. Kind of work is the issue type (Bug, Feature, Task); these
+# labels describe the change.
+- name: bug
+  color: ffd9d9
+  description: something isn't working as intended
+- name: feat
+  color: ddffd9
+  description: request for or implementation of a new feature
+- name: docs
+  color: d9e5ff
+  description: improvements, updates or additions to docs
+- name: chore
+  color: fff4d9
+  description: maintenance, dependency updates, code cleanup
+- name: refactor
+  color: e6e6e6
+  description: code restructuring without behavior change
+- name: perf
+  color: ffedd9
+  description: performance, latency, or throughput improvements
+- name: security
+  color: ffd9e6
+  description: security fixes and vulnerability patches
+- name: dependencies
+  color: f9d9ff
+  description: dependency updates and version bumps
+- name: architecture
+  color: f4d9ff
+  description: architectural decision records and cross-cutting design issues
+- name: duplicate
+  color: e6e6e6
+  description: issue or pull request already exists elsewhere
+- name: good first issue
+  color: d9f2ff
+  description: simple and well-defined issue, good for newcomers
+- name: help wanted
+  color: d9f2ff
+  description: needs extra attention or outside contributions

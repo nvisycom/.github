@@ -1,0 +1,47 @@
+name: Project sync
+
+# Adds every open issue and human pull request in the organization's public
+# repositories to the "Nvisy OSS" project. Safe to run any number of times.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would be added, without adding it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The default GITHUB_TOKEN cannot write to organization projects, so the
+      # sync runs as the organization's project app.
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.PROJECT_APP_ID }}
+          private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - run: node scripts/project-sync.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ORG: ${{ github.repository_owner }}
+          PROJECT_NUMBER: "7"
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}

@@ -1,0 +1,29 @@
+name: Bug
+description: Something isn't working as it should
+type: Bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest steps, input, or file that shows it. Leave out anything sensitive.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version or commit, and how you run it.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Any error output. It is formatted as code.
+      render: shell

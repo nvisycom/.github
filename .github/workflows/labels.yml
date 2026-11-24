@@ -1,0 +1,36 @@
+name: Labels
+
+# Brings the shared labels in labels.yml to every public repository: creates
+# the missing ones and corrects colour and description. Labels a repository
+# keeps for its own areas are never touched or deleted.
+on:
+  push:
+    branches: [main]
+    paths: [labels.yml, scripts/labels-sync.mjs]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.PROJECT_APP_ID }}
+          private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - run: node scripts/labels-sync.mjs
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ORG: ${{ github.repository_owner }}
