@@ -10,8 +10,9 @@ name: Project add
 on:
   workflow_call:
 
-permissions:
-  contents: read
+# Nothing here uses GITHUB_TOKEN, and a called workflow may not ask for more
+# than its caller grants; the README caller grants none.
+permissions: {}
 
 jobs:
   add:
@@ -28,6 +29,7 @@ jobs:
           client-id: Iv23li4OFiUQmJcoK9mo
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
 
       # Adding an item already on the project changes nothing, so reopened and
       # transferred items are safe to send again.
