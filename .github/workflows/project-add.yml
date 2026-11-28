@@ -1,0 +1,49 @@
+name: Project add
+
+# Reusable: every public repository calls this when an issue or pull request
+# opens, so the item reaches the "Nvisy OSS" project at once instead of at the
+# next project-sync backfill. Bot pull requests are left out, as in the sync.
+#
+# The caller passes `secrets: inherit`; it sees PROJECT_APP_PRIVATE_KEY only
+# when that secret is set at the organization level.
+# See the README for the caller workflow.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  add:
+    name: Add to project
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.pull_request.user.type != 'Bot'
+    steps:
+      - name: Create app token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          # nvisy-bot. A client ID is public; only the private key is a secret.
+          client-id: Iv23li4OFiUQmJcoK9mo
+          private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      # Adding an item already on the project changes nothing, so reopened and
+      # transferred items are safe to send again.
+      - name: Add to project
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ORG: ${{ github.repository_owner }}
+          PROJECT_NUMBER: "7"
+          CONTENT_ID: ${{ github.event.issue.node_id || github.event.pull_request.node_id }}
+          ITEM: ${{ github.repository }}#${{ github.event.issue.number || github.event.pull_request.number }}
+        run: |
+          project=$(gh api graphql \
+            -f query='query($org: String!, $number: Int!) { organization(login: $org) { projectV2(number: $number) { id } } }' \
+            -f org="$ORG" -F number="$PROJECT_NUMBER" \
+            -q .data.organization.projectV2.id)
+          gh api graphql --silent \
+            -f query='mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } } }' \
+            -f project="$project" -f content="$CONTENT_ID"
+          echo "Added $ITEM"

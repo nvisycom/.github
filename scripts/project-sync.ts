@@ -5,9 +5,11 @@
  * repository is added to the project if it is not there yet. Pull requests
  * opened by bots (Dependabot and the like) are left out.
  *
- * Adding an item that is already on the project changes nothing, so the sync
- * is safe to run as often as needed; it also backfills on its first run. New
- * repositories are picked up with no setup. Status after that is the
+ * New issues and pull requests are normally added the moment they open, by the
+ * reusable project-add workflow each repository calls. This sync is the
+ * backfill: it catches anything that path missed, and new repositories before
+ * they get their caller. Adding an item already on the project changes
+ * nothing, so it is safe to run as often as needed. Status after that is the
  * project's own built-in workflows' job (item added, closed, merged).
  *
  * Environment:
@@ -28,7 +30,29 @@ if (!TOKEN) {
 	process.exit(1);
 }
 
-async function graphql(query, variables = {}) {
+interface PageInfo {
+	hasNextPage: boolean;
+	endCursor: string | null;
+}
+
+interface Connection<T> {
+	pageInfo: PageInfo;
+	nodes: T[];
+}
+
+interface Work {
+	id: string;
+	number: number;
+	title: string;
+	author: { __typename: string; login: string } | null;
+}
+
+type Kind = "issues" | "pullRequests";
+
+async function graphql<T>(
+	query: string,
+	variables: Record<string, unknown> = {},
+): Promise<T> {
 	const response = await fetch("https://api.github.com/graphql", {
 		method: "POST",
 		headers: {
@@ -38,7 +62,7 @@ async function graphql(query, variables = {}) {
 		},
 		body: JSON.stringify({ query, variables }),
 	});
-	const body = await response.json();
+	const body = (await response.json()) as { data: T; errors?: unknown };
 	if (!response.ok || body.errors) {
 		throw new Error(JSON.stringify(body.errors ?? body, null, 2));
 	}
@@ -46,12 +70,22 @@ async function graphql(query, variables = {}) {
 }
 
 /** The project's id and the ids of everything already on it. */
-async function projectItems() {
-	const ids = new Set();
-	let projectId;
-	let after = null;
+async function projectItems(): Promise<{
+	projectId: string;
+	ids: Set<string>;
+}> {
+	const ids = new Set<string>();
+	let projectId = "";
+	let after: string | null = null;
 	do {
-		const data = await graphql(
+		const data: {
+			organization: {
+				projectV2: {
+					id: string;
+					items: Connection<{ content: { id?: string } | null }>;
+				};
+			};
+		} = await graphql(
 			`query($org: String!, $number: Int!, $after: String) {
 				organization(login: $org) {
 					projectV2(number: $number) {
@@ -78,11 +112,13 @@ async function projectItems() {
 }
 
 /** Public, unarchived repositories of the organization. */
-async function publicRepositories() {
-	const names = [];
-	let after = null;
+async function publicRepositories(): Promise<string[]> {
+	const names: string[] = [];
+	let after: string | null = null;
 	do {
-		const data = await graphql(
+		const data: {
+			organization: { repositories: Connection<{ name: string }> };
+		} = await graphql(
 			`query($org: String!, $after: String) {
 				organization(login: $org) {
 					repositories(first: 100, after: $after, privacy: PUBLIC, isArchived: false) {
@@ -101,27 +137,28 @@ async function publicRepositories() {
 }
 
 /** Open issues and pull requests in one repository, without bot PRs. */
-async function openWork(repo) {
-	const found = [];
-	for (const kind of ["issues", "pullRequests"]) {
-		let after = null;
+async function openWork(repo: string): Promise<Work[]> {
+	const found: Work[] = [];
+	for (const kind of ["issues", "pullRequests"] as Kind[]) {
+		let after: string | null = null;
 		do {
-			const data = await graphql(
-				`query($org: String!, $repo: String!, $after: String) {
-					repository(owner: $org, name: $repo) {
-						${kind}(first: 100, after: $after, states: OPEN) {
-							pageInfo { hasNextPage endCursor }
-							nodes { id number title author { __typename login } }
+			const data: { repository: Record<Kind, Connection<Work>> } =
+				await graphql(
+					`query($org: String!, $repo: String!, $after: String) {
+						repository(owner: $org, name: $repo) {
+							${kind}(first: 100, after: $after, states: OPEN) {
+								pageInfo { hasNextPage endCursor }
+								nodes { id number title author { __typename login } }
+							}
 						}
-					}
-				}`,
-				{ org: ORG, repo, after },
-			);
+					}`,
+					{ org: ORG, repo, after },
+				);
 			const page = data.repository[kind];
 			for (const node of page.nodes) {
 				const bot = node.author?.__typename === "Bot";
 				if (kind === "pullRequests" && bot) continue;
-				found.push({ ...node, repo, kind });
+				found.push(node);
 			}
 			after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
 		} while (after);
