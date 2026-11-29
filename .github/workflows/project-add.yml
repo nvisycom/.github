@@ -31,21 +31,8 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
 
-      # Adding an item already on the project changes nothing, so reopened and
-      # transferred items are safe to send again.
       - name: Add to project
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          ORG: ${{ github.repository_owner }}
-          PROJECT_NUMBER: "7"
-          CONTENT_ID: ${{ github.event.issue.node_id || github.event.pull_request.node_id }}
-          ITEM: ${{ github.repository }}#${{ github.event.issue.number || github.event.pull_request.number }}
-        run: |
-          project=$(gh api graphql \
-            -f query='query($org: String!, $number: Int!) { organization(login: $org) { projectV2(number: $number) { id } } }' \
-            -f org="$ORG" -F number="$PROJECT_NUMBER" \
-            -q .data.organization.projectV2.id)
-          gh api graphql --silent \
-            -f query='mutation($project: ID!, $content: ID!) { addProjectV2ItemById(input: { projectId: $project, contentId: $content }) { item { id } } }' \
-            -f project="$project" -f content="$CONTENT_ID"
-          echo "Added $ITEM"
+        uses: actions/add-to-project@v2
+        with:
+          project-url: https://github.com/orgs/nvisycom/projects/7
+          github-token: ${{ steps.app.outputs.token }}

@@ -13,7 +13,13 @@ on:
     paths:
       - "labels.yml"
       - "scripts/labels-sync.ts"
+      - "scripts/github.ts"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/labels.yml"
+  schedule:
+    # Daily, so a newly created repository gets the labels without a push.
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +40,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
 
       - name: Create app token
         id: app

@@ -15,7 +15,7 @@ Organization-wide defaults and automation for Nvisy's open-source repositories.
   the caller is still covered. Status after that is kept by the project's
   built-in workflows.
 - **Labels** (`labels.yml`): the labels every public repository shares,
-  synced on change. Repositories keep their own area labels alongside.
+  synced on change and daily. Repositories keep their own area labels alongside.
 
 ## Calling project add
 
@@ -52,6 +52,8 @@ repositories to see it.
 ## Development
 
 The scripts are TypeScript that Node 24 runs directly, so there is no build
-step. `npm ci` installs Biome and the type checker for `npm run check` and
+step. They talk to GitHub through [Octokit](https://github.com/octokit/octokit.js),
+which handles pagination, retries and rate limits (`scripts/github.ts`).
+`npm ci` also installs Biome and the type checker for `npm run check` and
 `npm run typecheck`. Run either script locally with
 `GH_TOKEN=$(gh auth token)`; set `DRY_RUN=1` to see what it would change.
