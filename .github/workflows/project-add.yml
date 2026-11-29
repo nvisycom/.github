@@ -4,11 +4,15 @@ name: Project add
 # opens, so the item reaches the "Nvisy OSS" project at once instead of at the
 # next project-sync backfill. Bot pull requests are left out, as in the sync.
 #
-# The caller passes `secrets: inherit`; it sees PROJECT_APP_PRIVATE_KEY only
-# when that secret is set at the organization level.
-# See the README for the caller workflow.
+# It runs as the project app, whose key is readable from every caller, so that
+# app holds only what adding to a project needs (see the README). Pull
+# requests from forks get no secrets; for those the job skips and the backfill
+# adds them later.
 on:
   workflow_call:
+    secrets:
+      PROJECT_APP_PRIVATE_KEY:
+        required: false
 
 # Nothing here uses GITHUB_TOKEN, and a called workflow may not ask for more
 # than its caller grants; the README caller grants none.
@@ -20,19 +24,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.event.pull_request.user.type != 'Bot'
+    env:
+      HAS_KEY: ${{ secrets.PROJECT_APP_PRIVATE_KEY != '' }}
     steps:
       - name: Create app token
         id: app
+        if: env.HAS_KEY == 'true'
         uses: actions/create-github-app-token@v3
         with:
-          # nvisy-bot. A client ID is public; only the private key is a secret.
-          client-id: Iv23li4OFiUQmJcoK9mo
+          client-id: ${{ vars.PROJECT_APP_CLIENT_ID }}
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
 
       - name: Add to project
+        if: env.HAS_KEY == 'true'
         uses: actions/add-to-project@v2
         with:
           project-url: https://github.com/orgs/nvisycom/projects/7
           github-token: ${{ steps.app.outputs.token }}
+
+      - name: Leave to the backfill
+        if: env.HAS_KEY != 'true'
+        run: echo "No project app key (a fork pull request); project-sync will add this item."

@@ -11,8 +11,8 @@ Organization-wide defaults and automation for Nvisy's open-source repositories.
   it opens. Each public repository calls it (see below).
 - **Project sync** (`scripts/project-sync.ts`): the backfill. On a 15-minute
   schedule, which GitHub runs late and sometimes hours apart, it adds any open
-  issue or human pull request the project is missing, so a repository without
-  the caller is still covered. Status after that is kept by the project's
+  issue or human pull request the project is missing: pull requests from forks,
+  and repositories without the caller. Status after that is kept by the project's
   built-in workflows.
 - **Labels** (`labels.yml`): the labels every public repository shares,
   synced on change and daily. Repositories keep their own area labels alongside.
@@ -27,7 +27,7 @@ name: Project
 on:
   issues:
     types: [opened, reopened, transferred]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions: {}
@@ -36,18 +36,28 @@ jobs:
   add:
     name: Add to project
     uses: nvisycom/.github/.github/workflows/project-add.yml@main
-    secrets: inherit
+    secrets:
+      PROJECT_APP_PRIVATE_KEY: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
 ```
 
-`pull_request_target` lets pull requests from forks through too. It is safe
-here because the workflow never checks out or runs the pull request's code.
+It uses `pull_request`, not `pull_request_target`: GitHub blocks the latter in
+public repositories by default, and nothing here needs it. Pull requests from
+forks get no secrets under `pull_request`, so for those the job skips and the
+backfill adds them on its next run.
 
 ## Authentication
 
-All three workflows run as the organization's `nvisy-bot` app. Its client ID
-is in the workflows; its private key is the `PROJECT_APP_PRIVATE_KEY` secret,
-which must be set at the organization level for the callers in other
-repositories to see it.
+Two GitHub Apps, each holding only what its job needs:
+
+| App | Used by | Permissions | Credentials |
+| --- | --- | --- | --- |
+| Project app | `project-add.yml`, `project-sync.yml` | Organization projects: read and write; issues and pull requests: read | Organization variable `PROJECT_APP_CLIENT_ID`, organization secret `PROJECT_APP_PRIVATE_KEY` |
+| `nvisy-bot` | `labels.yml` | Issues: read and write | Client ID in the workflow, repository secret `NVISY_BOT_PRIVATE_KEY` in this repository only |
+
+Anyone who can write to a public repository can read the project app's key
+from a workflow there, which is why that app can do nothing beyond the project.
+It is installed on the public repositories only. `nvisy-bot`'s key never
+leaves this repository.
 
 ## Development
 

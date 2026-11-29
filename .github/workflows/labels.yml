@@ -49,9 +49,10 @@ jobs:
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          # nvisy-bot. A client ID is public; only the private key is a secret.
+          # nvisy-bot. Its key, unlike the project app's, never leaves this
+          # repository: it can write issues and labels everywhere.
           client-id: Iv23li4OFiUQmJcoK9mo
-          private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
+          private-key: ${{ secrets.NVISY_BOT_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
       - name: Sync labels

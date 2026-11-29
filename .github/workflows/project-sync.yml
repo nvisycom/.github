@@ -46,13 +46,12 @@ jobs:
         run: npm ci --omit=dev
 
       # The default GITHUB_TOKEN cannot write to organization projects, so the
-      # sync runs as the organization's project app.
+      # sync runs as the project app, the same one project-add.yml uses.
       - name: Create app token
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          # nvisy-bot. A client ID is public; only the private key is a secret.
-          client-id: Iv23li4OFiUQmJcoK9mo
+          client-id: ${{ vars.PROJECT_APP_CLIENT_ID }}
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
