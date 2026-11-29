@@ -5,62 +5,20 @@ Organization-wide defaults and automation for Nvisy's open-source repositories.
 - **Issue forms and pull request template** (`.github/`): used by every
   repository that has none of its own. The forms set the organization's issue
   types (Bug, Feature, Task).
-- **Project add** (`.github/workflows/project-add.yml`): a reusable workflow
-  that adds an issue or human pull request to the
-  [Nvisy OSS](https://github.com/orgs/nvisycom/projects/7) project the moment
-  it opens. Each public repository calls it (see below).
-- **Project sync** (`scripts/project-sync.ts`): the backfill. On a 15-minute
-  schedule, which GitHub runs late and sometimes hours apart, it adds any open
-  issue or human pull request the project is missing: pull requests from forks,
-  and repositories without the caller. Status after that is kept by the project's
-  built-in workflows.
+- **Project sync** (`scripts/project-sync.ts`): adds every open issue and
+  human pull request in a public repository to the
+  [Nvisy OSS](https://github.com/orgs/nvisycom/projects/7) project. It runs on
+  a 15-minute schedule, which GitHub runs late and sometimes hours apart, so a
+  new item can take a few hours to appear. Status after that is kept by the
+  project's built-in workflows.
 - **Labels** (`labels.yml`): the labels every public repository shares,
   synced on change and daily. Repositories keep their own area labels alongside.
 
-## Calling project add
-
-Each public repository carries this as `.github/workflows/project.yml`:
-
-```yaml
-name: Project
-
-on:
-  issues:
-    types: [opened, reopened, transferred]
-  pull_request:
-    types: [opened, reopened]
-
-permissions: {}
-
-jobs:
-  add:
-    name: Add to project
-    uses: nvisycom/.github/.github/workflows/project-add.yml@main
-    secrets:
-      PROJECT_APP_PRIVATE_KEY: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
-```
-
-It uses `pull_request`, not `pull_request_target`: GitHub blocks the latter in
-public repositories by default, and nothing here needs it. Pull requests from
-forks get no secrets under `pull_request`, so for those the job skips and the
-backfill adds them on its next run.
-
 ## Authentication
 
-Two GitHub Apps, each holding only what its job needs:
-
-- **Project app**, for `project-add.yml` and `project-sync.yml`: organization
-  projects read and write, issues and pull requests read, installed on the
-  public repositories. Its client ID is the organization variable
-  `PROJECT_APP_CLIENT_ID`, its key the organization secret
-  `PROJECT_APP_PRIVATE_KEY`.
-- **`nvisy-bot`**, for `labels.yml`: issues read and write. Its client ID is in
-  the workflow, its key the `NVISY_BOT_PRIVATE_KEY` secret of this repository
-  only.
-
-Anyone who can write to a public repository can read the project app's key
-from a workflow there, which is why that app can do nothing beyond the project.
-`nvisy-bot`'s key never leaves this repository.
+Both workflows run as the organization's `nvisy-bot` app. Its client ID is in
+the workflows; its private key is this repository's `PROJECT_APP_PRIVATE_KEY`
+secret, which never leaves this repository.
 
 ## Development
 

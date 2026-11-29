@@ -3,11 +3,10 @@ name: Project sync
 env:
   NODE_VERSION: "24"
 
-# Backfill for the "Nvisy OSS" project: adds every open issue and human pull
-# request in the organization's public repositories that is not on it yet.
-# New items normally arrive the moment they open, through project-add.yml;
-# this catches what that missed. GitHub runs schedules late and drops some
-# under load, so the cron is a ceiling on frequency, not a promise.
+# Adds every open issue and human pull request in the organization's public
+# repositories that is not yet on the "Nvisy OSS" project. GitHub runs
+# schedules late and drops some under load, so the cron is a ceiling on
+# frequency, not a promise: new items can take a few hours to appear.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -46,12 +45,13 @@ jobs:
         run: npm ci --omit=dev
 
       # The default GITHUB_TOKEN cannot write to organization projects, so the
-      # sync runs as the project app, the same one project-add.yml uses.
+      # sync runs as the organization's nvisy-bot app.
       - name: Create app token
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.PROJECT_APP_CLIENT_ID }}
+          # nvisy-bot. A client ID is public; only the private key is a secret.
+          client-id: Iv23li4OFiUQmJcoK9mo
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 

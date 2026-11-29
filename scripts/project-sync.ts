@@ -5,13 +5,10 @@
  * repository is added to the project if it is not there yet. Pull requests
  * opened by bots (Dependabot and the like) are left out.
  *
- * New issues and pull requests are normally added the moment they open, by the
- * reusable project-add workflow each repository calls. This sync is the
- * backfill: it catches anything that path missed, and new repositories before
- * they get their caller. Each open item is checked against the projects it
- * is on, archived entries included, so the cost grows with open work rather
- * than with the project's history, and an item archived by hand is not
- * brought back. Safe to run as often as needed. Status after that is the
+ * New repositories are picked up with no setup. Each open item is checked
+ * against the projects it is on, archived entries included, so the cost grows
+ * with open work rather than with the project's history, and an item archived
+ * by hand is not brought back. Safe to run as often as needed. Status after that is the
  * project's own built-in workflows' job (item added, closed, merged).
  *
  * Environment: see github.ts, plus PROJECT_NUMBER (default: 7). The token
