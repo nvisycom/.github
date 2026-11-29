@@ -49,15 +49,18 @@ backfill adds them on its next run.
 
 Two GitHub Apps, each holding only what its job needs:
 
-| App | Used by | Permissions | Credentials |
-| --- | --- | --- | --- |
-| Project app | `project-add.yml`, `project-sync.yml` | Organization projects: read and write; issues and pull requests: read | Organization variable `PROJECT_APP_CLIENT_ID`, organization secret `PROJECT_APP_PRIVATE_KEY` |
-| `nvisy-bot` | `labels.yml` | Issues: read and write | Client ID in the workflow, repository secret `NVISY_BOT_PRIVATE_KEY` in this repository only |
+- **Project app**, for `project-add.yml` and `project-sync.yml`: organization
+  projects read and write, issues and pull requests read, installed on the
+  public repositories. Its client ID is the organization variable
+  `PROJECT_APP_CLIENT_ID`, its key the organization secret
+  `PROJECT_APP_PRIVATE_KEY`.
+- **`nvisy-bot`**, for `labels.yml`: issues read and write. Its client ID is in
+  the workflow, its key the `NVISY_BOT_PRIVATE_KEY` secret of this repository
+  only.
 
 Anyone who can write to a public repository can read the project app's key
 from a workflow there, which is why that app can do nothing beyond the project.
-It is installed on the public repositories only. `nvisy-bot`'s key never
-leaves this repository.
+`nvisy-bot`'s key never leaves this repository.
 
 ## Development
 
