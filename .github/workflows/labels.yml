@@ -1,12 +1,25 @@
 name: Labels
 
+env:
+  NODE_VERSION: "24"
+
 # Brings the shared labels in labels.yml to every public repository: creates
 # the missing ones and corrects colour and description. Labels a repository
 # keeps for its own areas are never touched or deleted.
 on:
   push:
-    branches: [main]
-    paths: [labels.yml, scripts/labels-sync.mjs]
+    branches:
+      - "main"
+    paths:
+      - "labels.yml"
+      - "scripts/labels-sync.ts"
+      - "scripts/github.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/labels.yml"
+  schedule:
+    # Daily, so a newly created repository gets the labels without a push.
+    - cron: "0 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,23 +27,35 @@ permissions:
 
 jobs:
   sync:
+    name: Sync labels
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          node-version: 24
+          persist-credentials: false
 
-      - id: app
-        uses: actions/create-github-app-token@v2
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          app-id: ${{ vars.PROJECT_APP_ID }}
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Create app token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          # nvisy-bot. A client ID is public; only the private key is a secret.
+          client-id: Iv23li4OFiUQmJcoK9mo
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
-      - run: node scripts/labels-sync.mjs
+      - name: Sync labels
+        run: node scripts/labels-sync.ts
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ORG: ${{ github.repository_owner }}

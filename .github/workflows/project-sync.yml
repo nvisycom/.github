@@ -1,7 +1,12 @@
 name: Project sync
 
+env:
+  NODE_VERSION: "24"
+
 # Adds every open issue and human pull request in the organization's public
-# repositories to the "Nvisy OSS" project. Safe to run any number of times.
+# repositories that is not yet on the "Nvisy OSS" project. GitHub runs
+# schedules late and drops some under load, so the cron is a ceiling on
+# frequency, not a promise: new items can take a few hours to appear.
 on:
   schedule:
     - cron: "*/15 * * * *"
@@ -21,25 +26,37 @@ concurrency:
 
 jobs:
   sync:
+    name: Sync project
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          node-version: 24
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
 
       # The default GITHUB_TOKEN cannot write to organization projects, so the
-      # sync runs as the organization's project app.
-      - id: app
-        uses: actions/create-github-app-token@v2
+      # sync runs as the organization's nvisy-bot app.
+      - name: Create app token
+        id: app
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.PROJECT_APP_ID }}
+          # nvisy-bot. A client ID is public; only the private key is a secret.
+          client-id: Iv23li4OFiUQmJcoK9mo
           private-key: ${{ secrets.PROJECT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
 
-      - run: node scripts/project-sync.mjs
+      - name: Sync project
+        run: node scripts/project-sync.ts
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ORG: ${{ github.repository_owner }}
